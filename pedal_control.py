@@ -20,23 +20,33 @@ def clean_menu():
     print("\n>> Clean mode active.")
     input("   Press Enter to go back...")
 
-def fuzz_menu():
+def dist_menu():
     send("/bypass", 1.0)
     send("/delaymix", 0.0)
-    gain = 10.0
-    tone = 3000.0
+    drive = 30.0
+    tone = 3500.0
+    turbo = 1
+    send("/gain", drive)
+    send("/tone", tone)
+    send("/turbo", 0.0)
     while True:
-        print(f"\n=== FUZZ ===")
-        print(f"  g. Gain  [{gain}]")
-        print(f"  t. Tone  [{tone} Hz]")
+        mode = "Turbo II" if turbo == 2 else "Turbo I"
+        print(f"\n=== DS-2 DISTORTION ===")
+        print(f"  d. Drive  [{drive}]")
+        print(f"  t. Tone   [{tone} Hz]")
+        print(f"  m. Mode   [{mode}]")
         print(f"  b. Back")
         choice = input("> ").strip()
-        if choice == 'g':
-            gain = float(input("  Gain (1-100): "))
-            send("/gain", gain)
+        if choice == 'd':
+            drive = float(input("  Drive (1-150): "))
+            send("/gain", drive)
         elif choice == 't':
-            tone = float(input("  Tone in Hz (500-10000): "))
+            tone = float(input("  Tone Hz (400-8000): "))
             send("/tone", tone)
+        elif choice == 'm':
+            turbo = 2 if turbo == 1 else 1
+            send("/turbo", float(turbo - 1))
+            print(f"  >> {'Turbo II — heavier double clip' if turbo == 2 else 'Turbo I — classic'}")
         elif choice == 'b':
             break
 
@@ -122,7 +132,7 @@ def main():
     while True:
         print("\n=== PISOUND PEDAL ===")
         print("  1. Clean")
-        print("  2. Fuzz")
+        print("  2. DS-2 Distortion")
         print("  3. Delay")
         print("  4. Drums")
         print("  5. Bass")
@@ -131,7 +141,7 @@ def main():
         if choice == '1':
             clean_menu()
         elif choice == '2':
-            fuzz_menu()
+            dist_menu()
         elif choice == '3':
             delay_menu()
         elif choice == '4':
