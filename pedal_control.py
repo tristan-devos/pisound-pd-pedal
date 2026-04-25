@@ -1,46 +1,81 @@
 from pythonosc import udp_client
 
-def send_osc(ip, port, path, value):
-    client = udp_client.SimpleUDPClient(ip, port)
-    client.send_message(path, float(value))
-    print(f"Sent {value} to {path}")
+PI_IP = "192.168.1.31"
+PI_PORT = 8000
 
-if __name__ == "__main__":
-    PI_IP = "192.168.1.31"
-    PI_PORT = 8000
-    
-    print(f"--- Pisound Pedal + Backing Track ---")
-    print("Pedal Commands:")
-    print("1. CLEAN Mode")
-    print("2. FUZZ Mode")
-    print("3. TONE: Harsh")
-    print("4. TONE: Warm")
-    print("\nBacking Track Commands:")
-    print("p. PLAY Backing Track")
-    print("s. STOP Backing Track")
-    print("v. Set Track Volume (0.0 to 1.0)")
-    print("\nq. Quit")
-    
+def send(path, value):
+    udp_client.SimpleUDPClient(PI_IP, PI_PORT).send_message(path, float(value))
+
+def clean_menu():
+    send("/bypass", 0.0)
+    send("/delaymix", 0.0)
+    print("\n>> Clean mode active.")
+    input("   Press Enter to go back...")
+
+def fuzz_menu():
+    send("/bypass", 1.0)
+    send("/delaymix", 0.0)
+    gain = 10.0
+    tone = 3000.0
     while True:
-        choice = input("\nSelect an option: ")
+        print(f"\n=== FUZZ ===")
+        print(f"  g. Gain  [{gain}]")
+        print(f"  t. Tone  [{tone} Hz]")
+        print(f"  b. Back")
+        choice = input("> ").strip()
+        if choice == 'g':
+            gain = float(input("  Gain (1-100): "))
+            send("/gain", gain)
+        elif choice == 't':
+            tone = float(input("  Tone in Hz (500-10000): "))
+            send("/tone", tone)
+        elif choice == 'b':
+            break
+
+def delay_menu():
+    send("/bypass", 0.0)
+    delay_time = 300.0
+    feedback = 0.4
+    mix = 0.5
+    send("/delaytime", delay_time)
+    send("/delayfb", feedback)
+    send("/delaymix", mix)
+    while True:
+        print(f"\n=== DELAY ===")
+        print(f"  t. Time      [{delay_time} ms]")
+        print(f"  f. Feedback  [{feedback}]")
+        print(f"  m. Mix       [{mix}]")
+        print(f"  b. Back")
+        choice = input("> ").strip()
+        if choice == 't':
+            delay_time = float(input("  Time in ms (10-2000): "))
+            send("/delaytime", delay_time)
+        elif choice == 'f':
+            feedback = float(input("  Feedback (0.0-0.9): "))
+            send("/delayfb", feedback)
+        elif choice == 'm':
+            mix = float(input("  Mix (0.0-1.0): "))
+            send("/delaymix", mix)
+        elif choice == 'b':
+            send("/delaymix", 0.0)
+            break
+
+def main():
+    while True:
+        print("\n=== PISOUND PEDAL ===")
+        print("  1. Clean")
+        print("  2. Fuzz")
+        print("  3. Delay")
+        print("  q. Quit")
+        choice = input("> ").strip()
         if choice == '1':
-            send_osc(PI_IP, PI_PORT, "/bypass", 0.0)
+            clean_menu()
         elif choice == '2':
-            send_osc(PI_IP, PI_PORT, "/bypass", 1.0)
+            fuzz_menu()
         elif choice == '3':
-            send_osc(PI_IP, PI_PORT, "/tone", 8000.0)
-        elif choice == '4':
-            send_osc(PI_IP, PI_PORT, "/tone", 800.0)
-        elif choice == 'p':
-            send_osc(PI_IP, PI_PORT, "/track", 1.0)
-            print(">> Playing /home/patch/backing.wav")
-        elif choice == 's':
-            send_osc(PI_IP, PI_PORT, "/track", 0.0)
-            print(">> Stopping Backing Track")
-        elif choice == 'v':
-            vol = input("Enter volume (0.0 to 1.0): ")
-            send_osc(PI_IP, PI_PORT, "/test", float(vol)) # Using /test as a proxy for vol in this simple routing
+            delay_menu()
         elif choice == 'q':
             break
-        else:
-            print("Unknown command")
+
+if __name__ == "__main__":
+    main()
